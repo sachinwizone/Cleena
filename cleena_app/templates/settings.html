@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+
+<!-- Header -->
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:28px">
+  <div>
+    <h4 style="font-size:22px;font-weight:900;color:#0f172a;margin:0 0 5px;display:flex;align-items:center;gap:12px">
+      <span style="width:44px;height:44px;background:linear-gradient(135deg,#7c3aed,#a855f7);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(124,58,237,.35);flex-shrink:0">
+        <i class="fas fa-database" style="color:#fff;font-size:18px"></i>
+      </span>
+      Database Settings
+    </h4>
+    <p style="font-size:13.5px;color:#475569;font-weight:500;margin:0;padding-left:56px">Connect to SQL database for live real-time data · MySQL · PostgreSQL · SQL Server · SQLite</p>
+  </div>
+  <!-- Connection Status Badge -->
+  {% if cfg.get('enabled') %}
+  <div style="display:flex;align-items:center;gap:8px;background:#f0fdf4;border:2px solid #86efac;border-radius:12px;padding:10px 18px">
+    <span style="width:10px;height:10px;background:#22c55e;border-radius:50%;display:inline-block;animation:pulse-ring 1.8s infinite"></span>
+    <span style="font-size:13px;font-weight:800;color:#166534">SQL Connected — Live Mode</span>
+  </div>
+  {% else %}
+  <div style="display:flex;align-items:center;gap:8px;background:#f8fafc;border:2px solid #e2e8f0;border-radius:12px;padding:10px 18px">
+    <span style="width:10px;height:10px;background:#94a3b8;border-radius:50%;display:inline-block"></span>
+    <span style="font-size:13px;font-weight:700;color:#475569">Using Local TSV Files</span>
+  </div>
+  {% endif %}
+</div>
+
+{% if msg %}
+<div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:11px;margin-bottom:20px;font-size:14px;font-weight:700;
+  {% if msg[0]=='success' %}background:#f0fdf4;border:2px solid #86efac;color:#166534{% elif msg[0]=='info' %}background:#eff6ff;border:2px solid #93c5fd;color:#1d4ed8{% else %}background:#fff1f2;border:2px solid #fda4af;color:#be123c{% endif %}">
+  <i class="fas {% if msg[0]=='success' %}fa-circle-check{% elif msg[0]=='info' %}fa-circle-info{% else %}fa-triangle-exclamation{% endif %}" style="font-size:18px"></i>
+  {{ msg[1] }}
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start">
+
+<!-- ─── MAIN FORM ─── -->
+<div>
+<form method="POST">
+  <input type="hidden" name="action" value="save"/>
+  <input type="hidden" name="enabled" value="1"/>
+
+  <!-- Section 1: DB Type -->
+  <div style="background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+    <div style="font-size:13px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.6px;margin-bottom:16px;display:flex;align-items:center;gap:8px">
+      <span style="width:28px;height:28px;background:#ede9fe;border-radius:7px;display:flex;align-items:center;justify-content:center"><i class="fas fa-server" style="color:#7c3aed;font-size:12px"></i></span>
+      Step 1 — Select Database Type
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+      {% for db in [('mysql','MySQL','fa-dolphin','#00758F'),('postgresql','PostgreSQL','fa-elephant','#336791'),('mssql','SQL Server','fa-windows','#CC2927'),('sqlite','SQLite','fa-hard-drive','#003B57')] %}
+      <label style="cursor:pointer">
+        <input type="radio" name="db_type" value="{{ db[0] }}" {% if cfg.get('db_type')==db[0] %}checked{% endif %} style="display:none" class="db-radio"/>
+        <div class="db-type-card" data-type="{{ db[0] }}" style="border:2px solid {% if cfg.get('db_type')==db[0] %}{{ db[3] }}{% else %}#e2e8f0{% endif %};border-radius:12px;padding:18px 12px;text-align:center;transition:all .15s;background:{% if cfg.get('db_type')==db[0] %}#f8fafc{% else %}#fff{% endif %}">
+          <div style="font-size:28px;margin-bottom:8px;color:{{ db[3] }}"><i class="fab {{ db[2] }}"></i></div>
+          <div style="font-size:13px;font-weight:800;color:#0f172a">{{ db[1] }}</div>
+        </div>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Section 2: Connection Details -->
+  <div style="background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)" id="connDetails">
+    <div style="font-size:13px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.6px;margin-bottom:20px;display:flex;align-items:center;gap:8px">
+      <span style="width:28px;height:28px;background:#dbeafe;border-radius:7px;display:flex;align-items:center;justify-content:center"><i class="fas fa-plug" style="color:#2563eb;font-size:12px"></i></span>
+      Step 2 — Connection Details
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div id="hostGroup">
+        <div class="f-lbl"><i class="fas fa-server me-1"></i>Host / Server</div>
+        <input type="text" name="host" class="f-in" value="{{ cfg.get('host','localhost') }}" placeholder="localhost or 192.168.1.x" style="width:100%;margin-top:6px"/>
+      </div>
+      <div id="portGroup">
+        <div class="f-lbl"><i class="fas fa-network-wired me-1"></i>Port</div>
+        <input type="text" name="port" class="f-in" value="{{ cfg.get('port','') }}" placeholder="3306 / 5432 / 1433" style="width:100%;margin-top:6px" id="portInput"/>
+      </div>
+      <div id="dbNameGroup">
+        <div class="f-lbl"><i class="fas fa-database me-1"></i>Database Name</div>
+        <input type="text" name="database" class="f-in" value="{{ cfg.get('database','') }}" placeholder="cleena_db" style="width:100%;margin-top:6px"/>
+      </div>
+      <div id="userGroup">
+        <div class="f-lbl"><i class="fas fa-user me-1"></i>Username</div>
+        <input type="text" name="username" class="f-in" value="{{ cfg.get('username','') }}" placeholder="root / postgres / sa" style="width:100%;margin-top:6px"/>
+      </div>
+      <div style="grid-column:1/-1">
+        <div class="f-lbl"><i class="fas fa-key me-1"></i>Password</div>
+        <div style="position:relative;margin-top:6px">
+          <input type="password" name="password" class="f-in" id="pwdInput" value="{{ cfg.get('password','') }}" placeholder="Enter database password" style="width:100%;padding-right:46px"/>
+          <button type="button" onclick="togglePwd()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#64748b;font-size:15px"><i class="fas fa-eye" id="pwdEye"></i></button>
+        </div>
+      </div>
+    </div>
+    <!-- SQLite special note -->
+    <div id="sqliteNote" style="display:none;margin-top:14px;padding:12px 16px;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:9px;font-size:12.5px;color:#92400e;font-weight:600">
+      <i class="fas fa-circle-info me-2"></i>For SQLite: put the full file path in <strong>Database Name</strong> (e.g. <code>C:/data/cleena.db</code>). Host, Port, Username, Password are not required.
+    </div>
+  </div>
+
+  <!-- Section 3: Table Names -->
+  <div style="background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+    <div style="font-size:13px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;display:flex;align-items:center;gap:8px">
+      <span style="width:28px;height:28px;background:#dcfce7;border-radius:7px;display:flex;align-items:center;justify-content:center"><i class="fas fa-table" style="color:#059669;font-size:12px"></i></span>
+      Step 3 — Table Names
+    </div>
+    <p style="font-size:12.5px;color:#475569;font-weight:600;margin:0 0 16px;padding-left:36px">Enter the exact table names in your database that contain the production data.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div class="f-lbl" style="color:#1d4ed8"><i class="fas fa-industry me-1"></i>MG Complete Table</div>
+        <input type="text" name="tbl_mg_complete" class="f-in" value="{{ cfg.get('tbl_mg_complete','mg_complete') }}" style="width:100%;margin-top:6px;border-color:#bfdbfe"/>
+        <div style="font-size:11px;color:#64748b;margin-top:4px">All MG rolls produced (superset)</div>
+      </div>
+      <div>
+        <div class="f-lbl" style="color:#b45309"><i class="fas fa-hourglass-half me-1"></i>MG Pending Table</div>
+        <input type="text" name="tbl_mg_pending" class="f-in" value="{{ cfg.get('tbl_mg_pending','mg_pending') }}" style="width:100%;margin-top:6px;border-color:#fcd34d"/>
+        <div style="font-size:11px;color:#64748b;margin-top:4px">Rolls still pending in calender</div>
+      </div>
+      <div>
+        <div class="f-lbl" style="color:#047857"><i class="fas fa-circle-check me-1"></i>FG Complete Table</div>
+        <input type="text" name="tbl_fg_complete" class="f-in" value="{{ cfg.get('tbl_fg_complete','fg_complete') }}" style="width:100%;margin-top:6px;border-color:#86efac"/>
+        <div style="font-size:11px;color:#64748b;margin-top:4px">FG transferred to warehouse</div>
+      </div>
+      <div>
+        <div class="f-lbl" style="color:#b91c1c"><i class="fas fa-clock me-1"></i>FG Pending Table</div>
+        <input type="text" name="tbl_fg_pending" class="f-in" value="{{ cfg.get('tbl_fg_pending','fg_pending') }}" style="width:100%;margin-top:6px;border-color:#fca5a5"/>
+        <div style="font-size:11px;color:#64748b;margin-top:4px">FG awaiting transfer</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <button type="button" id="testBtn" class="btn" style="background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff;font-size:14px;padding:12px 24px;box-shadow:0 3px 12px rgba(8,145,178,.3)">
+      <i class="fas fa-plug"></i>Test Connection
+    </button>
+    <button type="submit" class="btn" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:14px;padding:12px 24px;box-shadow:0 3px 12px rgba(5,150,105,.3)">
+      <i class="fas fa-floppy-disk"></i>Save & Enable SQL
+    </button>
+    {% if cfg.get('enabled') %}
+    <form method="POST" style="margin:0">
+      <input type="hidden" name="action" value="disable"/>
+      <button type="submit" class="btn" style="background:#fff;border:2px solid #e2e8f0;color:#475569;font-size:14px;padding:11px 22px">
+        <i class="fas fa-power-off"></i>Disable SQL / Use Files
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- Test Result -->
+  <div id="testResult" style="display:none;margin-top:14px;padding:14px 18px;border-radius:11px;font-size:13.5px;font-weight:700;display:none;align-items:center;gap:10px"></div>
+
+</form>
+</div>
+
+<!-- ─── INFO PANEL ─── -->
+<div>
+  <!-- Required Columns -->
+  <div style="background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+    <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:14px;display:flex;align-items:center;gap:8px">
+      <i class="fas fa-list-check" style="color:#7c3aed"></i>Required Column Names
+    </div>
+    <p style="font-size:12px;color:#475569;font-weight:600;margin:0 0 12px">Your SQL tables must have these exact column names:</p>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      {% for col,desc in [('ITEM_CODE','Item code (primary key)'),('ITEM_NAME','Full item name'),('DOC_PKEY','Document key (date prefix YYYYMMDD)'),('NET_WT','Net weight in KG'),('QNTY','Quantity / Rolls'),('GRP_CODE','Group code'),('GRP_NAME','Group name'),('GSM','GSM value'),('GRADE','Grade A/B/C'),('AC_NAME1','Customer name (FG)')] %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f8fafc;border-radius:7px;border:1px solid #e2e8f0">
+        <code style="font-size:11.5px;font-weight:800;color:#1e40af;background:#eff6ff;padding:2px 7px;border-radius:4px">{{ col }}</code>
+        <span style="font-size:11px;color:#475569;font-weight:600">{{ desc }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Install guide -->
+  <div style="background:#fffbeb;border:2px solid #fcd34d;border-radius:16px;padding:20px">
+    <div style="font-size:13px;font-weight:800;color:#92400e;margin-bottom:12px"><i class="fas fa-triangle-exclamation me-2"></i>Driver Installation</div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:#78350f;font-weight:600">
+      <div style="background:rgba(255,255,255,.6);border-radius:8px;padding:8px 12px">
+        <div style="font-weight:800;margin-bottom:3px;color:#92400e">MySQL</div>
+        <code style="font-size:11px;background:#fff;padding:3px 8px;border-radius:5px;display:block">pip install pymysql</code>
+      </div>
+      <div style="background:rgba(255,255,255,.6);border-radius:8px;padding:8px 12px">
+        <div style="font-weight:800;margin-bottom:3px;color:#92400e">PostgreSQL</div>
+        <code style="font-size:11px;background:#fff;padding:3px 8px;border-radius:5px;display:block">pip install psycopg2-binary</code>
+      </div>
+      <div style="background:rgba(255,255,255,.6);border-radius:8px;padding:8px 12px">
+        <div style="font-weight:800;margin-bottom:3px;color:#92400e">SQL Server</div>
+        <code style="font-size:11px;background:#fff;padding:3px 8px;border-radius:5px;display:block">pip install pyodbc</code>
+      </div>
+      <div style="background:rgba(255,255,255,.6);border-radius:8px;padding:8px 12px">
+        <div style="font-weight:800;margin-bottom:3px;color:#92400e">SQLite</div>
+        <code style="font-size:11px;background:#fff;padding:3px 8px;border-radius:5px;display:block">Built-in — no install needed</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end grid -->
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// DB type card selection
+document.querySelectorAll('.db-type-card').forEach(card => {
+  card.style.cursor = 'pointer';
+  card.addEventListener('click', function() {
+    const type = this.dataset.type;
+    document.querySelectorAll('.db-type-card').forEach(c => {
+      c.style.border = '2px solid #e2e8f0';
+      c.style.background = '#fff';
+    });
+    this.style.border = '2px solid currentColor';
+    this.style.background = '#f8fafc';
+    document.querySelector(`input[value="${type}"]`).checked = true;
+    // auto-fill default ports
+    const ports = {mysql:'3306', postgresql:'5432', mssql:'1433', sqlite:''};
+    document.getElementById('portInput').value = ports[type] || '';
+    // show sqlite note
+    document.getElementById('sqliteNote').style.display = type==='sqlite' ? 'block' : 'none';
+    // hide host/port/user for sqlite
+    const hide = type==='sqlite';
+    ['hostGroup','portGroup','userGroup'].forEach(id => {
+      document.getElementById(id).style.opacity = hide ? '.4' : '1';
+    });
+  });
+});
+
+// Password toggle
+function togglePwd() {
+  const inp = document.getElementById('pwdInput');
+  const eye = document.getElementById('pwdEye');
+  if (inp.type === 'password') { inp.type='text'; eye.className='fas fa-eye-slash'; }
+  else { inp.type='password'; eye.className='fas fa-eye'; }
+}
+
+// Test connection
+document.getElementById('testBtn').addEventListener('click', async function() {
+  const btn = this;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Testing...';
+  btn.disabled = true;
+  const res = document.getElementById('testResult');
+  res.style.display = 'none';
+
+  const payload = {
+    db_type:  document.querySelector('input[name="db_type"]:checked')?.value || '',
+    host:     document.querySelector('[name="host"]').value,
+    port:     document.querySelector('[name="port"]').value,
+    database: document.querySelector('[name="database"]').value,
+    username: document.querySelector('[name="username"]').value,
+    password: document.querySelector('[name="password"]').value,
+  };
+
+  try {
+    const r = await fetch('/api/test-connection', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json();
+    res.style.display = 'flex';
+    if (data.ok) {
+      res.style.background='#f0fdf4'; res.style.border='2px solid #86efac'; res.style.color='#166534';
+      res.innerHTML = `<i class="fas fa-circle-check" style="font-size:18px"></i> ${data.msg}`;
+    } else {
+      res.style.background='#fff1f2'; res.style.border='2px solid #fda4af'; res.style.color='#be123c';
+      res.innerHTML = `<i class="fas fa-circle-xmark" style="font-size:18px"></i> ${data.msg}`;
+    }
+  } catch(e) {
+    res.style.display='flex';
+    res.style.background='#fff1f2'; res.style.border='2px solid #fda4af'; res.style.color='#be123c';
+    res.innerHTML = `<i class="fas fa-circle-xmark" style="font-size:18px"></i> Network error: ${e.message}`;
+  }
+  btn.innerHTML = '<i class="fas fa-plug"></i> Test Connection';
+  btn.disabled = false;
+});
+</script>
+{% endblock %}

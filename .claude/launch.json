@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cleena",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["cleena_app/app.py"],
+      "port": 5000,
+      "autoPort": false
+    }
+  ]
+}

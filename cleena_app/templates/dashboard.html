@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<!-- Page Header -->
+<div class="p-hdr" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+  <div>
+    <h4>
+      <span style="width:44px;height:44px;background:linear-gradient(135deg,#2563eb,#38bdf8);border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(37,99,235,.35);flex-shrink:0">
+        <i class="fas fa-gauge-high" style="color:#fff;font-size:18px"></i>
+      </span>
+      Production Dashboard
+    </h4>
+    <p style="padding-left:54px">May 2026 &nbsp;·&nbsp; Real-time overview of MG Calender production &amp; FG Finished Goods warehouse</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:9px;padding:8px 16px;font-size:13px;font-weight:700;color:#1d4ed8;display:flex;align-items:center;gap:8px">
+      <i class="fas fa-circle" style="font-size:8px;color:#22c55e"></i>Live Data
+    </span>
+  </div>
+</div>
+
+<!-- ───────────────── MG SECTION ───────────────── -->
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+  <div style="width:4px;height:28px;background:linear-gradient(180deg,#2563eb,#38bdf8);border-radius:3px"></div>
+  <div>
+    <div style="font-size:14px;font-weight:800;color:#0f172a;letter-spacing:-.2px"><i class="fas fa-industry me-2" style="color:#2563eb"></i>MG Calender — Production Overview</div>
+    <div style="font-size:12px;color:#64748b;margin-left:22px">All MG rolls produced this month in calender machine</div>
+  </div>
+</div>
+
+<div class="stat-grid s4" style="margin-bottom:14px">
+
+  <div class="sc sc-blue d1">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-industry"></i></div>
+      <div class="sc-lbl">Total MG Produced</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.mg_total_wt }}">{{ "{:,.0f}".format(stats.mg_total_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-weight-hanging me-1"></i>{{ "{:,}".format(stats.mg_total_rolls) }} rolls &nbsp;·&nbsp; Net Weight KG</div>
+  </div>
+
+  <div class="sc sc-amber d2">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-hourglass-half"></i></div>
+      <div class="sc-lbl">Pending in Calender</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.mg_pending_wt }}">{{ "{:,.0f}".format(stats.mg_pending_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-clock me-1"></i>{{ "{:,}".format(stats.mg_pending_rolls) }} rolls still waiting</div>
+  </div>
+
+  <div class="sc sc-green d3">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-arrow-right-from-bracket"></i></div>
+      <div class="sc-lbl">Dispatched to Laminator</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.mg_dispatched_wt }}">{{ "{:,.0f}".format(stats.mg_dispatched_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-truck me-1"></i>{{ "{:,}".format(stats.mg_dispatched_rolls) }} rolls sent</div>
+  </div>
+
+  <div class="sc sc-cyan d4">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-percent"></i></div>
+      <div class="sc-lbl">Dispatch Rate</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.dispatch_pct }}">{{ stats.dispatch_pct }}%</div>
+    <div class="sc-sub"><i class="fas fa-chart-line me-1"></i>of total MG weight dispatched</div>
+  </div>
+
+</div>
+
+<!-- MG Dispatch Progress Bar -->
+<div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px 22px;margin-bottom:26px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <span style="font-size:13.5px;font-weight:700;color:#0f172a"><i class="fas fa-truck-fast me-2" style="color:#2563eb"></i>MG Dispatch Progress</span>
+    <span style="font-size:16px;font-weight:900;color:#2563eb">{{ stats.dispatch_pct }}% <span style="font-size:12px;font-weight:500;color:#64748b">complete</span></span>
+  </div>
+  <div style="height:12px;background:#e2e8f0;border-radius:6px;overflow:hidden">
+    <div class="pbar-fill" data-w="{{ stats.dispatch_pct }}" style="width:0%;height:100%;background:linear-gradient(90deg,#2563eb,#22c55e);border-radius:6px;transition:width 1.4s cubic-bezier(.22,.68,0,1.2)"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:8px">
+    <span style="font-size:12.5px;font-weight:600;color:#1d4ed8"><i class="fas fa-check-circle me-1"></i>Dispatched: {{ "{:,.0f}".format(stats.mg_dispatched_wt) }} KG</span>
+    <span style="font-size:12.5px;font-weight:600;color:#b45309"><i class="fas fa-hourglass me-1"></i>Pending: {{ "{:,.0f}".format(stats.mg_pending_wt) }} KG</span>
+  </div>
+</div>
+
+<!-- ───────────────── FG SECTION ───────────────── -->
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+  <div style="width:4px;height:28px;background:linear-gradient(180deg,#7c3aed,#34d399);border-radius:3px"></div>
+  <div>
+    <div style="font-size:14px;font-weight:800;color:#0f172a;letter-spacing:-.2px"><i class="fas fa-boxes-stacked me-2" style="color:#7c3aed"></i>FG Finished Goods — Warehouse Status</div>
+    <div style="font-size:12px;color:#64748b;margin-left:22px">Finished goods after lamination — ready in warehouse</div>
+  </div>
+</div>
+
+<div class="stat-grid s4" style="margin-bottom:28px">
+
+  <div class="sc sc-purple d1">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-layer-group"></i></div>
+      <div class="sc-lbl">Unique MG Items</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.mg_items }}">{{ stats.mg_items }}</div>
+    <div class="sc-sub"><i class="fas fa-barcode me-1"></i>distinct item codes at calender</div>
+  </div>
+
+  <div class="sc sc-green d2">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-circle-check"></i></div>
+      <div class="sc-lbl">FG Complete</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_complete_wt }}">{{ "{:,.0f}".format(stats.fg_complete_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-warehouse me-1"></i>{{ "{:,}".format(stats.fg_complete_rolls) }} rolls in FG store · KG</div>
+  </div>
+
+  <div class="sc sc-amber d3">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-clock"></i></div>
+      <div class="sc-lbl">FG Pending</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_pending_wt }}">{{ "{:,.0f}".format(stats.fg_pending_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-spinner me-1"></i>{{ "{:,}".format(stats.fg_pending_rolls) }} rolls awaiting transfer · KG</div>
+  </div>
+
+  <div class="sc sc-rose d4">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-tag"></i></div>
+      <div class="sc-lbl">Unique FG Items</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_items }}">{{ stats.fg_items }}</div>
+    <div class="sc-sub"><i class="fas fa-cube me-1"></i>distinct finished good SKUs</div>
+  </div>
+
+</div>
+
+<!-- ───────────────── CHARTS ───────────────── -->
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+  <div style="width:4px;height:28px;background:linear-gradient(180deg,#f59e0b,#ef4444);border-radius:3px"></div>
+  <div style="font-size:14px;font-weight:800;color:#0f172a"><i class="fas fa-chart-line me-2" style="color:#f59e0b"></i>Daily Production Trends &amp; Group Analysis</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+  <div class="cc d1">
+    <div class="cc-hdr">
+      <span><i class="fas fa-chart-line me-2" style="color:#2563eb"></i>Daily MG Production <span class="sub">(Net Wt KG)</span></span>
+      <span class="chip chip-b">May 2026</span>
+    </div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="mgLine"></canvas></div></div>
+  </div>
+  <div class="cc d2">
+    <div class="cc-hdr">
+      <span><i class="fas fa-chart-line me-2" style="color:#059669"></i>Daily FG Transfer <span class="sub">(Net Wt KG)</span></span>
+      <span class="chip chip-g">May 2026</span>
+    </div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="fgLine"></canvas></div></div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px">
+  <div class="cc d3">
+    <div class="cc-hdr">
+      <span><i class="fas fa-chart-bar me-2" style="color:#d97706"></i>Top 10 MG Groups <span class="sub">(Net Wt KG)</span></span>
+      <span class="chip chip-a">by Weight</span>
+    </div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="mgGrpBar"></canvas></div></div>
+  </div>
+  <div class="cc d4">
+    <div class="cc-hdr">
+      <span><i class="fas fa-chart-bar me-2" style="color:#7c3aed"></i>Top 10 FG Machines <span class="sub">(Net Wt KG)</span></span>
+      <span class="chip chip-v">by Machine</span>
+    </div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="fgMachBar"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ───────────────── QUICK NAV ───────────────── -->
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+  <div style="width:4px;height:28px;background:linear-gradient(180deg,#0891b2,#7c3aed);border-radius:3px"></div>
+  <div style="font-size:14px;font-weight:800;color:#0f172a"><i class="fas fa-compass me-2" style="color:#0891b2"></i>Quick Navigation</div>
+</div>
+<div class="q-grid">
+  <a href="{{ url_for('mg_report') }}" class="q-card d1">
+    <div class="q-icon" style="background:linear-gradient(135deg,#dbeafe,#bfdbfe)"><i class="fas fa-industry" style="color:#1d4ed8"></i></div>
+    <h6>MG Report</h6>
+    <small>Calender production details</small>
+  </a>
+  <a href="{{ url_for('fg_report') }}" class="q-card d2">
+    <div class="q-icon" style="background:linear-gradient(135deg,#d1fae5,#a7f3d0)"><i class="fas fa-boxes-stacked" style="color:#047857"></i></div>
+    <h6>FG Report</h6>
+    <small>Finished goods &amp; dispatch</small>
+  </a>
+  <a href="{{ url_for('product_status') }}" class="q-card d3">
+    <div class="q-icon" style="background:linear-gradient(135deg,#ede9fe,#ddd6fe)"><i class="fas fa-list-check" style="color:#6d28d9"></i></div>
+    <h6>Product Status</h6>
+    <small>Full month item lifecycle</small>
+  </a>
+  <a href="{{ url_for('item_analysis') }}" class="q-card d4">
+    <div class="q-icon" style="background:linear-gradient(135deg,#fef3c7,#fde68a)"><i class="fas fa-magnifying-glass-chart" style="color:#b45309"></i></div>
+    <h6>Item Analysis</h6>
+    <small>Deep per-item breakdown</small>
+  </a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CD = {{ chart_data|safe }};
+
+function lineChart(id, labels, data, color, label) {
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels, datasets: [{ label, data,
+      borderColor: color, backgroundColor: color + '18',
+      borderWidth: 2.5, fill: true, tension: 0.4,
+      pointRadius: 3, pointHoverRadius: 7,
+      pointBackgroundColor: color, pointBorderColor: '#fff', pointBorderWidth: 2 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10, weight:'600' }, color:'#374151', maxTicksLimit: 14 } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11, weight:'600' }, color:'#374151' } }
+      },
+      animation: { duration: 1000, easing: 'easeOutQuart' }
+    }
+  });
+}
+
+function barChart(id, labels, data, color, label) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels, datasets: [{ label, data,
+      backgroundColor: color + 'cc', borderColor: color, borderWidth: 1.5,
+      borderRadius: 6, borderSkipped: false }] },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10, weight:'600' }, color:'#374151' } },
+        y: { grid: { display: false }, ticks: { font: { size: 10, weight:'600' }, color:'#0f172a' } }
+      },
+      animation: { duration: 900, easing: 'easeOutQuart' }
+    }
+  });
+}
+
+lineChart('mgLine',   CD.mg_daily_labels, CD.mg_daily_data, '#2563eb', 'MG Net Wt (KG)');
+lineChart('fgLine',   CD.fg_daily_labels, CD.fg_daily_data, '#059669', 'FG Net Wt (KG)');
+barChart('mgGrpBar',  CD.mg_grp_labels,   CD.mg_grp_data,   '#2563eb', 'MG Net Wt (KG)');
+barChart('fgMachBar', CD.fg_mach_labels,  CD.fg_mach_data,  '#7c3aed', 'FG Net Wt (KG)');
+</script>
+{% endblock %}

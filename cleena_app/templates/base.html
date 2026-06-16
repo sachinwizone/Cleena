@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Cleena{% endblock %} · Manufacturing ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet"/>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+</head>
+<body>
+<nav class="c-nav">
+  <div class="c-nav-inner">
+    <a class="c-brand" href="{{ url_for('dashboard') }}">
+      <div class="c-logo">C</div>
+      <div>
+        <div class="c-brand-name">Cleena</div>
+        <div class="c-brand-tag">Manufacturing ERP</div>
+      </div>
+    </a>
+    <div class="c-nav-links">
+      <a href="{{ url_for('dashboard') }}"      class="c-nav-link {% if request.endpoint=='dashboard'      %}active{% endif %}"><i class="fas fa-gauge-high"></i>Dashboard</a>
+      <a href="{{ url_for('mg_report') }}"      class="c-nav-link {% if request.endpoint=='mg_report'      %}active{% endif %}"><i class="fas fa-industry"></i>MG Report</a>
+      <a href="{{ url_for('fg_report') }}"      class="c-nav-link {% if request.endpoint=='fg_report'      %}active{% endif %}"><i class="fas fa-boxes-stacked"></i>FG Report</a>
+      <a href="{{ url_for('product_status') }}" class="c-nav-link {% if request.endpoint=='product_status' %}active{% endif %}"><i class="fas fa-list-check"></i>Product Status</a>
+      <a href="{{ url_for('item_analysis') }}"  class="c-nav-link {% if request.endpoint=='item_analysis'  %}active{% endif %}"><i class="fas fa-magnifying-glass-chart"></i>Item Analysis</a>
+      <a href="{{ url_for('summary_report') }}" class="c-nav-link c-nav-final {% if request.endpoint=='summary_report' %}active{% endif %}"><i class="fas fa-file-chart-column"></i>Final Report</a>
+      <a href="{{ url_for('settings') }}" class="c-nav-link {% if request.endpoint=='settings' %}active{% endif %}" style="margin-left:4px"><i class="fas fa-gear"></i>Settings</a>
+    </div>
+    <div class="c-nav-right">
+      <div class="c-user">
+        <div class="c-avatar">{{ session.user[0]|upper }}</div>
+        <span class="c-uname">{{ session.user|upper }}</span>
+      </div>
+      <a href="{{ url_for('logout') }}" class="c-logout"><i class="fas fa-arrow-right-from-bracket"></i>Logout</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page">{% block content %}{% endblock %}</div>
+
+<!-- ── Item Analysis Popup Modal ──────────────── -->
+<div id="itemModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:20px;width:92vw;height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:hidden;position:relative">
+    <!-- Modal Header -->
+    <div style="background:linear-gradient(135deg,#1d4ed8,#2563eb);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:36px;height:36px;background:rgba(255,255,255,.2);border-radius:9px;display:flex;align-items:center;justify-content:center">
+          <i class="fas fa-magnifying-glass-chart" style="color:#fff;font-size:16px"></i>
+        </div>
+        <div>
+          <div style="font-size:11px;color:rgba(255,255,255,.7);font-weight:600;text-transform:uppercase;letter-spacing:.6px">Item-wise Deep Analysis</div>
+          <div id="modalItemName" style="font-size:15px;font-weight:800;color:#fff"></div>
+        </div>
+      </div>
+      <button onclick="closeItemModal()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:9px;padding:8px 16px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .15s" onmouseover="this.style.background='rgba(255,255,255,.25)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">
+        <i class="fas fa-xmark"></i> Close
+      </button>
+    </div>
+    <!-- Loading spinner -->
+    <div id="modalLoader" style="position:absolute;inset:60px 0 0;display:flex;align-items:center;justify-content:center;background:#f8fafc;z-index:1">
+      <div style="text-align:center">
+        <div style="width:48px;height:48px;border:4px solid #e2e8f0;border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px"></div>
+        <div style="font-size:13px;font-weight:700;color:#475569">Loading analysis...</div>
+      </div>
+    </div>
+    <!-- iframe content -->
+    <iframe id="modalFrame" style="flex:1;border:none;width:100%;display:block" onload="document.getElementById('modalLoader').style.display='none'"></iframe>
+  </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+function countUp(el, target, dur=1200) {
+  const isFloat = String(target).includes('.');
+  const decimals = isFloat ? 2 : 0;
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min((now-start)/dur, 1);
+    const ease = 1 - Math.pow(1-p, 3);
+    const val = target * ease;
+    el.textContent = isFloat
+      ? val.toLocaleString('en-IN',{minimumFractionDigits:decimals,maximumFractionDigits:decimals})
+      : Math.round(val).toLocaleString('en-IN');
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.pbar-fill[data-w]').forEach(el => {
+    const w = parseFloat(el.dataset.w) || 0;
+    requestAnimationFrame(() => { el.style.width = w + '%'; });
+  });
+  document.querySelectorAll('.fp').forEach(el =>
+    flatpickr(el, { dateFormat:'Y-m-d', allowInput:true })
+  );
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const v = parseFloat(el.dataset.count.replace(/,/g,'')) || 0;
+    countUp(el, v);
+  });
+});
+
+window.PAL = ['#2563eb','#059669','#d97706','#dc2626','#7c3aed','#0891b2','#f97316','#10b981','#8b5cf6','#06b6d4','#e11d48','#84cc16','#a855f7','#14b8a6'];
+
+/* ── Item Modal ── */
+function openItemModal(itemCode, itemName) {
+  const modal = document.getElementById('itemModal');
+  const frame = document.getElementById('modalFrame');
+  const loader = document.getElementById('modalLoader');
+  const nameEl = document.getElementById('modalItemName');
+  nameEl.textContent = itemName || itemCode;
+  loader.style.display = 'flex';
+  frame.src = '/item-analysis?item=' + encodeURIComponent(itemCode);
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+function closeItemModal() {
+  const modal = document.getElementById('itemModal');
+  const frame = document.getElementById('modalFrame');
+  modal.style.display = 'none';
+  frame.src = '';
+  document.body.style.overflow = '';
+}
+document.getElementById('itemModal').addEventListener('click', function(e) {
+  if (e.target === this) closeItemModal();
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeItemModal();
+});
+</script>
+<style>
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+{% block scripts %}{% endblock %}
+</body>
+</html>

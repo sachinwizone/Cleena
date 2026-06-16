@@ -1,0 +1,631 @@
+{% extends "base.html" %}
+{% block title %}Final Summary Report{% endblock %}
+{% block content %}
+
+<div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+  <div class="p-hdr" style="margin:0">
+    <h4><i class="fas fa-file-chart-column" style="color:#e11d48"></i>Final Production Summary Report</h4>
+    <p>Complete analysis — MG Calender + FG Finished Goods · Group-wise · Item-wise · Customer-wise</p>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button onclick="window.print()" class="btn" style="background:#0f172a;color:#fff;gap:7px"><i class="fas fa-print"></i>Print / PDF</button>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="f-bar">
+  <form method="GET" style="display:contents">
+    <div class="f-grp">
+      <span class="f-lbl">Date From</span>
+      <input type="text" name="date_from" class="f-in fp" value="{{ date_from }}" placeholder="YYYY-MM-DD" style="width:140px"/>
+    </div>
+    <div class="f-grp">
+      <span class="f-lbl">Date To</span>
+      <input type="text" name="date_to" class="f-in fp" value="{{ date_to }}" placeholder="YYYY-MM-DD" style="width:140px"/>
+    </div>
+    <div class="f-grp">
+      <span class="f-lbl">Item Group</span>
+      <select name="grp" class="f-sel" style="width:160px">
+        <option value="">All Groups</option>
+        {% for g in all_groups %}<option value="{{ g }}" {% if g==grp_filter %}selected{% endif %}>{{ g }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-p"><i class="fas fa-filter"></i>Apply</button>
+    <a href="{{ url_for('summary_report') }}" class="btn btn-ghost"><i class="fas fa-xmark"></i>Clear</a>
+  </form>
+</div>
+
+<!-- ══ SECTION 1 — TOP KPIs ══════════════════════════════════════ -->
+<div class="sr-section-hdr"><i class="fas fa-gauge-high"></i>Section 1 · Top-Line KPIs</div>
+
+<div class="stat-grid s4 sr-grid" style="margin-bottom:8px">
+  <div class="sc sc-blue d1">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-industry"></i></div>
+      <div class="sc-lbl">Total MG Produced</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.total_mg_wt }}">{{ "{:,.0f}".format(stats.total_mg_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-weight-hanging me-1"></i>{{ "{:,}".format(stats.total_mg_rolls) }} rolls · Net Wt KG</div>
+  </div>
+  <div class="sc sc-amber d2">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-hourglass-half"></i></div>
+      <div class="sc-lbl">MG Pending in Calender</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.pending_mg_wt }}">{{ "{:,.0f}".format(stats.pending_mg_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-clock me-1"></i>{{ "{:,}".format(stats.pending_mg_rolls) }} rolls waiting · KG</div>
+  </div>
+  <div class="sc sc-green d3">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-truck-ramp-box"></i></div>
+      <div class="sc-lbl">MG Dispatched</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.dispatch_mg_wt }}">{{ "{:,.0f}".format(stats.dispatch_mg_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-truck me-1"></i>{{ "{:,}".format(stats.dispatch_mg_rolls) }} rolls sent · KG</div>
+  </div>
+  <div class="sc sc-cyan d4">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-percent"></i></div>
+      <div class="sc-lbl">MG Dispatch Rate</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.dispatch_pct }}">{{ stats.dispatch_pct }}%</div>
+    <div class="sc-sub"><i class="fas fa-layer-group me-1"></i>{{ stats.mg_unique_items }} items · {{ stats.mg_groups }} groups</div>
+  </div>
+</div>
+
+<!-- MG Dispatch Progress -->
+<div class="sr-progress-bar-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <span style="font-size:13px;font-weight:700;color:#0f172a"><i class="fas fa-industry me-2" style="color:var(--p)"></i>MG Calender Dispatch Progress</span>
+    <span style="font-size:14px;font-weight:900;color:var(--p)">{{ stats.dispatch_pct }}% Dispatched</span>
+  </div>
+  <div style="height:16px;background:#e2e8f0;border-radius:8px;overflow:hidden;display:flex">
+    <div class="pbar-fill" data-w="{{ stats.dispatch_pct }}" style="width:0%;background:linear-gradient(90deg,#2563eb,#059669);border-radius:8px;transition:width 1.4s cubic-bezier(.22,.68,0,1.2)"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;font-weight:600">
+    <span style="color:var(--g)">✓ Dispatched: {{ "{:,.0f}".format(stats.dispatch_mg_wt) }} KG ({{ "{:,}".format(stats.dispatch_mg_rolls) }} rolls)</span>
+    <span style="color:var(--a)">⏳ Pending: {{ "{:,.0f}".format(stats.pending_mg_wt) }} KG ({{ "{:,}".format(stats.pending_mg_rolls) }} rolls)</span>
+  </div>
+</div>
+
+<div class="stat-grid s4 sr-grid">
+  <div class="sc sc-green d1">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-circle-check"></i></div>
+      <div class="sc-lbl">FG Complete (in Store)</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_comp_wt }}">{{ "{:,.0f}".format(stats.fg_comp_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-warehouse me-1"></i>{{ "{:,}".format(stats.fg_comp_rolls) }} rolls · KG</div>
+  </div>
+  <div class="sc sc-amber d2">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-clock"></i></div>
+      <div class="sc-lbl">FG Pending Transfer</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_pend_wt }}">{{ "{:,.0f}".format(stats.fg_pend_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-hourglass me-1"></i>{{ "{:,}".format(stats.fg_pend_rolls) }} rolls · KG</div>
+  </div>
+  <div class="sc sc-purple d3">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-boxes-stacked"></i></div>
+      <div class="sc-lbl">Total FG Weight</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_total_wt }}">{{ "{:,.0f}".format(stats.fg_total_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-cube me-1"></i>{{ stats.fg_unique_items }} FG item codes · KG</div>
+  </div>
+  <div class="sc sc-rose d4">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-percent"></i></div>
+      <div class="sc-lbl">FG Completion Rate</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_comp_pct }}">{{ stats.fg_comp_pct }}%</div>
+    <div class="sc-sub"><i class="fas fa-chart-line me-1"></i>of total FG weight transferred</div>
+  </div>
+</div>
+
+<!-- ══ SECTION 2 — ITEM STATUS OVERVIEW ═══════════════════════════ -->
+<div class="sr-section-hdr" style="margin-top:28px"><i class="fas fa-list-check"></i>Section 2 · Item Status Overview</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+  <!-- MG Status -->
+  <div class="cc">
+    <div class="cc-hdr"><span><i class="fas fa-industry me-2" style="color:var(--p)"></i>MG Item Status Breakdown</span></div>
+    <div class="cc-body">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="sr-status-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-badge sb-green"><i class="fas fa-check-circle"></i>All Dispatched</span>
+            <span style="font-size:13px;color:var(--muted)">Fully sent to laminator</span>
+          </div>
+          <span class="sr-count sr-count-green">{{ stats.mg_all_dispatched }}</span>
+        </div>
+        <div class="sr-status-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-badge sb-blue"><i class="fas fa-arrow-right-arrow-left"></i>Dispatching</span>
+            <span style="font-size:13px;color:var(--muted)">Partially dispatched</span>
+          </div>
+          <span class="sr-count sr-count-blue">{{ stats.mg_dispatching }}</span>
+        </div>
+        <div class="sr-status-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-badge sb-amber"><i class="fas fa-hourglass-half"></i>Pending</span>
+            <span style="font-size:13px;color:var(--muted)">Not yet dispatched</span>
+          </div>
+          <span class="sr-count sr-count-amber">{{ stats.mg_pending_only }}</span>
+        </div>
+        <div style="height:1px;background:var(--bdr)"></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0">
+          <span style="font-size:13px;font-weight:700;color:var(--navy)">Total MG Items</span>
+          <span style="font-size:18px;font-weight:900;color:var(--p)">{{ stats.mg_all_dispatched + stats.mg_dispatching + stats.mg_pending_only }}</span>
+        </div>
+        <div style="height:12px;background:#f1f5f9;border-radius:6px;overflow:hidden;display:flex;gap:2px">
+          {% set tot = (stats.mg_all_dispatched + stats.mg_dispatching + stats.mg_pending_only)|float or 1 %}
+          <div style="width:{{ (stats.mg_all_dispatched/tot*100)|round(1) }}%;background:var(--g);border-radius:6px 0 0 6px"></div>
+          <div style="width:{{ (stats.mg_dispatching/tot*100)|round(1) }}%;background:var(--p)"></div>
+          <div style="width:{{ (stats.mg_pending_only/tot*100)|round(1) }}%;background:var(--a);border-radius:0 6px 6px 0"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- FG Status -->
+  <div class="cc">
+    <div class="cc-hdr"><span><i class="fas fa-boxes-stacked me-2" style="color:var(--g)"></i>FG Item Status Breakdown</span></div>
+    <div class="cc-body">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="sr-status-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-badge sb-green"><i class="fas fa-circle-check"></i>FG Complete</span>
+            <span style="font-size:13px;color:var(--muted)">All in FG store</span>
+          </div>
+          <span class="sr-count sr-count-green">{{ stats.fg_complete_items }}</span>
+        </div>
+        <div class="sr-status-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-badge sb-cyan"><i class="fas fa-spinner"></i>FG Partial</span>
+            <span style="font-size:13px;color:var(--muted)">Some complete, some pending</span>
+          </div>
+          <span class="sr-count sr-count-blue">{{ stats.fg_partial_items }}</span>
+        </div>
+        <div class="sr-status-row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="status-badge sb-amber"><i class="fas fa-clock"></i>FG Pending</span>
+            <span style="font-size:13px;color:var(--muted)">Not yet in FG store</span>
+          </div>
+          <span class="sr-count sr-count-amber">{{ stats.fg_pending_items }}</span>
+        </div>
+        <div style="height:1px;background:var(--bdr)"></div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0">
+          <span style="font-size:13px;font-weight:700;color:var(--navy)">Total FG Items</span>
+          <span style="font-size:18px;font-weight:900;color:var(--g)">{{ stats.fg_complete_items + stats.fg_partial_items + stats.fg_pending_items }}</span>
+        </div>
+        <div style="height:12px;background:#f1f5f9;border-radius:6px;overflow:hidden;display:flex;gap:2px">
+          {% set ftot = (stats.fg_complete_items + stats.fg_partial_items + stats.fg_pending_items)|float or 1 %}
+          <div style="width:{{ (stats.fg_complete_items/ftot*100)|round(1) }}%;background:var(--g);border-radius:6px 0 0 6px"></div>
+          <div style="width:{{ (stats.fg_partial_items/ftot*100)|round(1) }}%;background:var(--c)"></div>
+          <div style="width:{{ (stats.fg_pending_items/ftot*100)|round(1) }}%;background:var(--a);border-radius:0 6px 6px 0"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SECTION 3 — CHARTS ══════════════════════════════════════════ -->
+<div class="sr-section-hdr" style="margin-top:8px"><i class="fas fa-chart-line"></i>Section 3 · Production Trends & Analysis</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+  <div class="cc d1">
+    <div class="cc-hdr"><span><i class="fas fa-chart-line me-2" style="color:var(--p)"></i>Daily MG Production <span class="sub">(Net Wt KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:220px"><canvas id="mgLineChart"></canvas></div></div>
+  </div>
+  <div class="cc d2">
+    <div class="cc-hdr"><span><i class="fas fa-chart-line me-2" style="color:var(--g)"></i>Daily FG Transfer <span class="sub">(Net Wt KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:220px"><canvas id="fgLineChart"></canvas></div></div>
+  </div>
+  <div class="cc d3">
+    <div class="cc-hdr"><span><i class="fas fa-chart-pie me-2" style="color:var(--a)"></i>Grade-wise MG Distribution <span class="sub">(Net Wt KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:220px"><canvas id="gradeChart"></canvas></div></div>
+  </div>
+  <div class="cc d4">
+    <div class="cc-hdr"><span><i class="fas fa-chart-pie me-2" style="color:var(--v)"></i>Production Stage Summary <span class="sub">(KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:220px"><canvas id="stageChart"></canvas></div></div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+  <div class="cc d5">
+    <div class="cc-hdr"><span><i class="fas fa-chart-bar me-2" style="color:var(--p)"></i>Group-wise MG Production <span class="sub">(KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:260px"><canvas id="grpBar"></canvas></div></div>
+  </div>
+  <div class="cc d6">
+    <div class="cc-hdr"><span><i class="fas fa-chart-bar me-2" style="color:var(--c)"></i>Top 15 Customers — FG Weight <span class="sub">(KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:260px"><canvas id="custBar"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ══ SECTION 4 — GROUP-WISE TABLE ════════════════════════════════ -->
+<div class="sr-section-hdr" style="margin-top:8px"><i class="fas fa-layer-group"></i>Section 4 · Group-wise MG Summary</div>
+
+<div class="cc" style="margin-bottom:20px">
+  <div class="cc-hdr">
+    <span><i class="fas fa-table-list me-2" style="color:var(--p)"></i>All Groups — Produced / Pending / Dispatched</span>
+    <span class="chip chip-b">{{ mg_grp_rows|length }} groups</span>
+  </div>
+  <div class="tbl-wrap">
+    <table id="grpTbl" class="dt" style="width:100%">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Group Code</th>
+          <th class="tr">Total Rolls</th>
+          <th class="tr">Total Wt (KG)</th>
+          <th class="tr">Pending Rolls</th>
+          <th class="tr">Pending Wt (KG)</th>
+          <th class="tr">Disp Rolls</th>
+          <th class="tr">Dispatched Wt (KG)</th>
+          <th class="tc">Dispatch %</th>
+          <th class="tr">Unique Items</th>
+        </tr>
+        <tr id="grpFilterRow" class="col-filter-row">
+          <td data-col="0"></td><td data-col="1"></td><td data-col="2"></td>
+          <td data-col="3"></td><td data-col="4"></td><td data-col="5"></td>
+          <td data-col="6"></td><td data-col="7"></td><td data-col="8"></td>
+          <td data-col="9"></td>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in mg_grp_rows %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><span class="chip chip-b" style="font-size:13px;padding:4px 12px">{{ r.GRP_CODE }}</span></td>
+          <td class="tr tn">{{ "{:,}".format(r.total_rolls|int) }}</td>
+          <td class="tr tn" style="color:#1d4ed8">{{ "{:,.1f}".format(r.total_wt) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.pend_rolls|int) }}</td>
+          <td class="tr tn" style="color:#92400e">{{ "{:,.1f}".format(r.pend_wt) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.disp_rolls|int) }}</td>
+          <td class="tr tn" style="color:#065f46">{{ "{:,.1f}".format(r.disp_wt) }}</td>
+          <td class="tc">
+            <div class="pbar-wrap" style="min-width:100px">
+              <div class="pbar"><div class="pbar-fill" data-w="{{ r.disp_pct }}" style="width:0%;height:100%;background:{% if r.disp_pct>=90 %}var(--g){% elif r.disp_pct>=50 %}var(--p){% else %}var(--a){% endif %};transition:width .8s ease"></div></div>
+              <div class="pbar-lbl" style="color:{% if r.disp_pct>=90 %}var(--g){% elif r.disp_pct>=50 %}var(--p){% else %}var(--a){% endif %};font-weight:800">{{ r.disp_pct }}%</div>
+            </div>
+          </td>
+          <td class="tr tn">{{ r.unique_items|int }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ SECTION 5 — MG ITEM-WISE TABLE ═════════════════════════════ -->
+<div class="sr-section-hdr" style="margin-top:8px"><i class="fas fa-industry"></i>Section 5 · MG Item-wise Detail (All {{ mg_item_rows|length }} Items)</div>
+
+<div class="cc" style="margin-bottom:20px">
+  <div class="cc-hdr">
+    <span><i class="fas fa-table-list me-2" style="color:var(--p)"></i>MG All Items — Produced / Pending / Dispatched with Status</span>
+    <span class="chip chip-b">{{ mg_item_rows|length }} items</span>
+  </div>
+  <div class="tbl-wrap">
+    <table id="mgItemTbl" class="dt" style="width:100%">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Item Code</th>
+          <th>Item Name</th>
+          <th>Group</th>
+          <th>GSM Range</th>
+          <th>Grade</th>
+          <th class="tr">Total Rolls</th>
+          <th class="tr">Total Wt (KG)</th>
+          <th class="tr">Pending Rolls</th>
+          <th class="tr">Pending Wt (KG)</th>
+          <th class="tr">Disp Rolls</th>
+          <th class="tr">Dispatched Wt (KG)</th>
+          <th class="tc">Dispatch %</th>
+          <th class="tr">Avg GSM</th>
+          <th class="tc">Status</th>
+        </tr>
+        <tr id="mgItemFilterRow" class="col-filter-row">
+          {% for i in range(15) %}<td data-col="{{ i }}"></td>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in mg_item_rows %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><span class="code-c">{{ r.ITEM_CODE }}</span></td>
+          <td class="iname">{{ r.ITEM_NAME }}</td>
+          <td><span class="chip chip-b">{{ r.GRP_CODE }}</span></td>
+          <td style="font-weight:700">{{ r.GSM_RANGE }}</td>
+          <td class="tc"><span class="chip {% if r.GRADE=='A' %}chip-g{% elif r.GRADE=='B' %}chip-a{% else %}chip-x{% endif %}">{{ r.GRADE if r.GRADE else '—' }}</span></td>
+          <td class="tr tn">{{ "{:,}".format(r.total_rolls|int) }}</td>
+          <td class="tr tn" style="color:#1d4ed8">{{ "{:,.1f}".format(r.total_wt) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.pend_rolls|int) }}</td>
+          <td class="tr tn" style="color:#92400e">{{ "{:,.1f}".format(r.pend_wt) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.disp_rolls|int) }}</td>
+          <td class="tr tn" style="color:#065f46">{{ "{:,.1f}".format(r.disp_wt) }}</td>
+          <td class="tc">
+            <div class="pbar-wrap" style="min-width:90px">
+              <div class="pbar"><div class="pbar-fill" data-w="{{ r.disp_pct }}" style="width:0%;height:100%;background:{% if r.disp_pct>=90 %}var(--g){% elif r.disp_pct>=50 %}var(--p){% else %}var(--a){% endif %};transition:width .8s ease"></div></div>
+              <div class="pbar-lbl" style="color:{% if r.disp_pct>=90 %}var(--g){% elif r.disp_pct>=50 %}var(--p){% else %}var(--a){% endif %};font-weight:800">{{ r.disp_pct }}%</div>
+            </div>
+          </td>
+          <td class="tr tn">{{ "{:,.1f}".format(r.avg_gsm) }}</td>
+          <td class="tc">
+            {% if r.status == 'ALL_DISPATCHED' %}
+            <span class="status-badge sb-green" style="font-size:11px"><i class="fas fa-check"></i>Done</span>
+            {% elif r.status == 'DISPATCHING' %}
+            <span class="status-badge sb-blue" style="font-size:11px"><i class="fas fa-arrow-right"></i>Active</span>
+            {% else %}
+            <span class="status-badge sb-amber" style="font-size:11px"><i class="fas fa-clock"></i>Pending</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ SECTION 6 — FG ITEM-WISE TABLE ═════════════════════════════ -->
+<div class="sr-section-hdr" style="margin-top:8px"><i class="fas fa-boxes-stacked"></i>Section 6 · FG Item-wise Detail (All {{ fg_item_rows|length }} Items)</div>
+
+<div class="cc" style="margin-bottom:20px">
+  <div class="cc-hdr">
+    <span><i class="fas fa-table-list me-2" style="color:var(--g)"></i>FG All Items — Complete / Pending with Status</span>
+    <span class="chip chip-g">{{ fg_item_rows|length }} items</span>
+  </div>
+  <div class="tbl-wrap">
+    <table id="fgItemTbl" class="dt" style="width:100%">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Item Code</th>
+          <th>Item Name</th>
+          <th>Group</th>
+          <th>GSM Range</th>
+          <th class="tr">FG Comp Rolls</th>
+          <th class="tr">FG Complete (KG)</th>
+          <th class="tr">FG Pend Rolls</th>
+          <th class="tr">FG Pending (KG)</th>
+          <th class="tr">Total (KG)</th>
+          <th class="tc">Completion %</th>
+          <th class="tr">Avg GSM</th>
+          <th class="tc">Status</th>
+        </tr>
+        <tr id="fgItemFilterRow" class="col-filter-row">
+          {% for i in range(13) %}<td data-col="{{ i }}"></td>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in fg_item_rows %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><span class="code-c">{{ r.ITEM_CODE }}</span></td>
+          <td class="iname">{{ r.ITEM_NAME }}</td>
+          <td><span class="chip chip-g">{{ r.GRP_CODE }}</span></td>
+          <td style="font-weight:700">{{ r.GSM_RANGE }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.fg_comp_rolls|int) }}</td>
+          <td class="tr tn" style="color:#065f46">{{ "{:,.1f}".format(r.fg_comp_wt) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.fg_pend_rolls|int) }}</td>
+          <td class="tr tn" style="color:#92400e">{{ "{:,.1f}".format(r.fg_pend_wt) }}</td>
+          <td class="tr tn" style="color:#0f172a">{{ "{:,.1f}".format(r.total_wt) }}</td>
+          <td class="tc">
+            <div class="pbar-wrap" style="min-width:90px">
+              <div class="pbar"><div class="pbar-fill" data-w="{{ r.comp_pct }}" style="width:0%;height:100%;background:{% if r.comp_pct>=90 %}var(--g){% elif r.comp_pct>=50 %}var(--p){% else %}var(--a){% endif %};transition:width .8s ease"></div></div>
+              <div class="pbar-lbl" style="color:{% if r.comp_pct>=90 %}var(--g){% elif r.comp_pct>=50 %}var(--p){% else %}var(--a){% endif %};font-weight:800">{{ r.comp_pct }}%</div>
+            </div>
+          </td>
+          <td class="tr tn">{{ "{:,.1f}".format(r.avg_gsm) }}</td>
+          <td class="tc">
+            {% if r.status == 'FG_COMPLETE' %}
+            <span class="status-badge sb-green" style="font-size:11px"><i class="fas fa-check"></i>Complete</span>
+            {% elif r.status == 'FG_PARTIAL' %}
+            <span class="status-badge sb-cyan" style="font-size:11px"><i class="fas fa-spinner"></i>Partial</span>
+            {% else %}
+            <span class="status-badge sb-amber" style="font-size:11px"><i class="fas fa-clock"></i>Pending</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ SECTION 7 — CUSTOMER TABLE ══════════════════════════════════ -->
+<div class="sr-section-hdr" style="margin-top:8px"><i class="fas fa-users"></i>Section 7 · Top Customers by FG Weight</div>
+
+<div class="cc">
+  <div class="cc-hdr">
+    <span><i class="fas fa-table-list me-2" style="color:var(--c)"></i>Customer-wise FG Analysis</span>
+    <span class="chip chip-c">{{ cust_rows|length }} customers</span>
+  </div>
+  <div class="tbl-wrap">
+    <table id="custTbl" class="dt" style="width:100%">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Customer Name</th>
+          <th class="tr">FG Rolls</th>
+          <th class="tr">FG Weight (KG)</th>
+          <th class="tc">Share %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set total_cust_wt = cust_rows | sum(attribute='wt') %}
+        {% for r in cust_rows %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td class="iname">{{ r.AC_NAME1 }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.rolls|int) }}</td>
+          <td class="tr tn" style="color:#0e7490">{{ "{:,.1f}".format(r.wt) }}</td>
+          <td class="tc">
+            {% set share = (r.wt / total_cust_wt * 100) if total_cust_wt > 0 else 0 %}
+            <div class="pbar-wrap" style="min-width:100px">
+              <div class="pbar"><div class="pbar-fill" data-w="{{ share|round(1) }}" style="width:0%;height:100%;background:var(--c);transition:width .8s ease"></div></div>
+              <div class="pbar-lbl" style="color:var(--c);font-weight:800">{{ "{:.1f}".format(share) }}%</div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CD = {{ chart_data|safe }};
+
+// ── Charts ────────────────────────────────────────────────────────
+function lineChart(id, labels, data, color, label) {
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels, datasets: [{ label, data, borderColor: color,
+      backgroundColor: color+'18', borderWidth: 2.5, fill: true, tension: 0.4,
+      pointRadius: 3, pointHoverRadius: 7, pointBackgroundColor: color, pointBorderColor:'#fff', pointBorderWidth:2 }] },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ x:{grid:{display:false}, ticks:{font:{size:10},maxTicksLimit:14}},
+               y:{grid:{color:'#f1f5f9'}, ticks:{font:{size:11}}} },
+      animation:{duration:1000,easing:'easeOutQuart'} }
+  });
+}
+lineChart('mgLineChart', CD.mg_daily_labels, CD.mg_daily_data, '#2563eb', 'MG Net Wt (KG)');
+lineChart('fgLineChart', CD.fg_daily_labels, CD.fg_daily_data, '#059669', 'FG Net Wt (KG)');
+
+new Chart(document.getElementById('gradeChart'), {
+  type: 'doughnut',
+  data: { labels: CD.grade_labels.length ? CD.grade_labels : ['No Data'],
+          datasets: [{ data: CD.grade_data.length ? CD.grade_data : [1],
+            backgroundColor: window.PAL, borderWidth: 2, borderColor: '#fff' }] },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'right', labels:{font:{size:12},boxWidth:14}} },
+    animation:{duration:900} }
+});
+
+new Chart(document.getElementById('stageChart'), {
+  type: 'bar',
+  data: { labels: CD.stage_labels,
+          datasets: [{ data: CD.stage_data,
+            backgroundColor: ['#3b82f680','#f59e0b80','#10b98180','#059669cc','#dc262680'],
+            borderColor:     ['#3b82f6','#f59e0b','#10b981','#059669','#dc2626'],
+            borderWidth: 2, borderRadius: 6, borderSkipped: false }] },
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{ x:{grid:{display:false}, ticks:{font:{size:10}}},
+             y:{grid:{color:'#f1f5f9'}, ticks:{font:{size:11}}} },
+    animation:{duration:900} }
+});
+
+new Chart(document.getElementById('grpBar'), {
+  type: 'bar',
+  data: { labels: CD.grp_labels,
+    datasets: [
+      {label:'Dispatched (KG)', data:CD.grp_disp, backgroundColor:'#05966980', borderColor:'#059669', borderWidth:1.5, borderRadius:4},
+      {label:'Pending (KG)',    data:CD.grp_pend, backgroundColor:'#d9770680', borderColor:'#d97706', borderWidth:1.5, borderRadius:4},
+    ]},
+  options: { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'top',labels:{font:{size:12}}} },
+    scales:{ x:{stacked:false, grid:{display:false}, ticks:{font:{size:10}}},
+             y:{grid:{color:'#f1f5f9'}} },
+    animation:{duration:900} }
+});
+
+new Chart(document.getElementById('custBar'), {
+  type: 'bar',
+  data: { labels: CD.cust_labels,
+          datasets: [{ label:'FG Wt (KG)', data:CD.cust_data,
+            backgroundColor:'#0891b280', borderColor:'#0891b2', borderWidth:1.5, borderRadius:5, borderSkipped:false }] },
+  options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{ x:{grid:{color:'#f1f5f9'}, ticks:{font:{size:10}}},
+             y:{grid:{display:false}, ticks:{font:{size:10}}} },
+    animation:{duration:900} }
+});
+
+// ── DataTables with column filters ────────────────────────────────
+function initTableWithFilters(tableId, filterRowId, dropColMap, sortCol) {
+  const tbl = $('#' + tableId).DataTable({
+    pageLength: 25, order: [[sortCol,'desc']],
+    columnDefs: [{orderable:false, targets:[0]}],
+    language: {searchPlaceholder:'Search all…', search:''},
+    orderCellsTop: true,
+    initComplete: function() {
+      const api = this.api();
+      api.columns().every(function(i) {
+        if (!dropColMap[i]) return;
+        const col = this;
+        const sel = $(`<select class="col-filter-sel"><option value="">All ${dropColMap[i]}</option></select>`);
+        col.data().unique().sort().each(function(d) {
+          const clean = $('<div>').html(d).text().trim();
+          if (clean) sel.append(`<option value="${clean}">${clean}</option>`);
+        });
+        $(`#${filterRowId} td[data-col="${i}"]`).html(sel);
+        sel.on('change', function() { col.search(this.value, false, false).draw(); });
+      });
+    }
+  });
+  $('#' + tableId).on('change', '.col-filter-sel', function() {
+    $(this).toggleClass('active-filter', !!this.value);
+  });
+  return tbl;
+}
+
+initTableWithFilters('grpTbl',    'grpFilterRow',    {1:'Group'}, 3);
+initTableWithFilters('mgItemTbl', 'mgItemFilterRow', {1:'Item Code',2:'Item Name',3:'Group',4:'GSM Range',5:'Grade',14:'Status'}, 7);
+initTableWithFilters('fgItemTbl', 'fgItemFilterRow', {1:'Item Code',2:'Item Name',3:'Group',4:'GSM Range',12:'Status'}, 9);
+
+// custTbl — simple init (no filter row needed, small table)
+$('#custTbl').DataTable({
+  pageLength: 15, order:[[3,'desc']],
+  columnDefs:[{orderable:false, targets:[0,4]}],
+  language:{searchPlaceholder:'Search customer…', search:''}
+});
+
+// Progress bars — run after DataTables init
+setTimeout(()=>{
+  document.querySelectorAll('.pbar-fill[data-w]').forEach(el=>{
+    el.style.width = (parseFloat(el.dataset.w)||0) + '%';
+  });
+}, 400);
+</script>
+
+<style>
+/* ── Summary Report extras ───────────────────────────────── */
+.sr-section-hdr{
+  display:flex;align-items:center;gap:10px;
+  font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;
+  color:#0f172a;padding:10px 16px;margin-bottom:14px;
+  background:linear-gradient(to right,#f8fafc,#fff);
+  border-left:4px solid var(--p);border-radius:0 8px 8px 0;
+  border:1px solid var(--bdr);border-left-width:4px
+}
+.sr-section-hdr i{color:var(--p);font-size:14px}
+.sr-grid{margin-bottom:14px}
+.sr-progress-bar-wrap{
+  background:#fff;border:1px solid var(--bdr);border-radius:12px;
+  padding:16px 20px;margin-bottom:16px;box-shadow:var(--sh1)
+}
+.sr-status-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;border-radius:9px;background:#f8fafc;border:1px solid var(--bdr)
+}
+.sr-count{
+  font-size:22px;font-weight:900;min-width:48px;text-align:right
+}
+.sr-count-green{color:#065f46}
+.sr-count-blue {color:#1d4ed8}
+.sr-count-amber{color:#92400e}
+
+@media print {
+  .c-nav,.f-bar,.vtabs{display:none!important}
+  .page{padding:10px}
+  .cc{break-inside:avoid}
+  .sr-section-hdr{break-before:auto}
+}
+</style>
+{% endblock %}

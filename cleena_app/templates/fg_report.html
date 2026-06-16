@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}FG Report{% endblock %}
+{% block content %}
+
+<div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+  <div class="p-hdr" style="margin:0">
+    <h4><i class="fas fa-boxes-stacked" style="color:var(--g)"></i>FG Finished Goods Report</h4>
+    <p>Slit rolls transferred to FG warehouse · Complete vs Pending status</p>
+  </div>
+  <div class="vtabs">
+    <a href="?view=table&date_from={{ date_from }}&date_to={{ date_to }}&grp={{ grp_filter }}" class="vtab {% if view_mode=='table' %}on{% endif %}"><i class="fas fa-table-list"></i>Table</a>
+    <a href="?view=cards&date_from={{ date_from }}&date_to={{ date_to }}&grp={{ grp_filter }}" class="vtab {% if view_mode=='cards' %}on{% endif %}"><i class="fas fa-grip"></i>Cards</a>
+    <a href="?view=charts&date_from={{ date_from }}&date_to={{ date_to }}&grp={{ grp_filter }}" class="vtab {% if view_mode=='charts' %}on{% endif %}"><i class="fas fa-chart-pie"></i>Charts</a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="f-bar">
+  <form method="GET" style="display:contents">
+    <input type="hidden" name="view" value="{{ view_mode }}"/>
+    <div class="f-grp">
+      <span class="f-lbl">Date From</span>
+      <input type="text" name="date_from" class="f-in fp" value="{{ date_from }}" placeholder="YYYY-MM-DD" style="width:140px"/>
+    </div>
+    <div class="f-grp">
+      <span class="f-lbl">Date To</span>
+      <input type="text" name="date_to" class="f-in fp" value="{{ date_to }}" placeholder="YYYY-MM-DD" style="width:140px"/>
+    </div>
+    <div class="f-grp">
+      <span class="f-lbl">Item Group</span>
+      <select name="grp" class="f-sel" style="width:170px">
+        <option value="">All Groups</option>
+        {% for g in all_groups %}<option value="{{ g }}" {% if g==grp_filter %}selected{% endif %}>{{ g }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-p"><i class="fas fa-filter"></i>Apply</button>
+    <a href="{{ url_for('fg_report') }}" class="btn btn-ghost"><i class="fas fa-xmark"></i>Clear</a>
+  </form>
+</div>
+
+<!-- KPI Cards -->
+<div class="stat-grid s4" style="margin-bottom:20px">
+  <div class="sc sc-green d1">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-circle-check"></i></div>
+      <div class="sc-lbl">FG Complete</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_comp_wt }}">{{ "{:,.0f}".format(stats.fg_comp_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-warehouse me-1"></i>{{ "{:,}".format(stats.fg_comp_rolls) }} rolls in FG store · KG</div>
+  </div>
+  <div class="sc sc-amber d2">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-clock"></i></div>
+      <div class="sc-lbl">FG Pending</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.fg_pend_wt }}">{{ "{:,.0f}".format(stats.fg_pend_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-hourglass-half me-1"></i>{{ "{:,}".format(stats.fg_pend_rolls) }} rolls awaiting · KG</div>
+  </div>
+  <div class="sc sc-blue d3">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-weight-scale"></i></div>
+      <div class="sc-lbl">Total FG Weight</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.total_wt }}">{{ "{:,.0f}".format(stats.total_wt) }}</div>
+    <div class="sc-sub"><i class="fas fa-layer-group me-1"></i>{{ stats.unique_items }} items · {{ stats.unique_groups }} groups</div>
+  </div>
+  <div class="sc sc-cyan d4">
+    <div class="sc-top">
+      <div class="sc-icon"><i class="fas fa-percent"></i></div>
+      <div class="sc-lbl">Completion Rate</div>
+    </div>
+    <div class="sc-val" data-count="{{ stats.comp_pct }}">{{ stats.comp_pct }}%</div>
+    <div class="sc-sub"><i class="fas fa-chart-line me-1"></i>of total FG weight transferred</div>
+  </div>
+</div>
+
+{% if view_mode == 'table' %}
+<!-- TABLE VIEW -->
+<div class="cc">
+  <div class="cc-hdr">
+    <span><i class="fas fa-table-list me-2" style="color:var(--g)"></i>Item-wise FG Summary</span>
+    <span class="chip chip-g">{{ rows|length }} items</span>
+  </div>
+  <div class="tbl-wrap">
+    <table id="fgTbl" class="dt" style="width:100%">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Item Code</th>
+          <th>Item Name</th>
+          <th>Group</th>
+          <th>GSM Range</th>
+          <th class="tr">FG Complete (KG)</th>
+          <th class="tr">Comp Rolls</th>
+          <th class="tr">FG Pending (KG)</th>
+          <th class="tr">Pend Rolls</th>
+          <th class="tr">Total (KG)</th>
+          <th class="tr">Total Rolls</th>
+          <th class="tc">Completion %</th>
+          <th class="tr">Avg GSM</th>
+        </tr>
+        <tr id="fgFilterRow" class="col-filter-row">
+          <td data-col="0"></td>
+          <td data-col="1"></td>
+          <td data-col="2"></td>
+          <td data-col="3"></td>
+          <td data-col="4"></td>
+          <td data-col="5"></td>
+          <td data-col="6"></td>
+          <td data-col="7"></td>
+          <td data-col="8"></td>
+          <td data-col="9"></td>
+          <td data-col="10"></td>
+          <td data-col="11"></td>
+          <td data-col="12"></td>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><span class="code-c">{{ r.ITEM_CODE }}</span></td>
+          <td class="iname">{{ r.ITEM_NAME }}</td>
+          <td><span class="chip chip-g">{{ r.GRP_CODE }}</span></td>
+          <td style="font-weight:700">{{ r.GSM_RANGE }}</td>
+          <td class="tr tn" style="color:#065f46">{{ "{:,.1f}".format(r.FG_COMP_WT) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.FG_COMP_ROLLS|int) }}</td>
+          <td class="tr tn" style="color:#92400e">{{ "{:,.1f}".format(r.FG_PEND_WT) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.FG_PEND_ROLLS|int) }}</td>
+          <td class="tr tn" style="color:#0f172a">{{ "{:,.1f}".format(r.TOTAL_WT) }}</td>
+          <td class="tr tn">{{ "{:,}".format(r.TOTAL_ROLLS|int) }}</td>
+          <td class="tc">
+            <div class="pbar-wrap">
+              <div class="pbar">
+                <div class="pbar-fill" data-w="{{ r.COMP_PCT }}" style="width:0%;background:{% if r.COMP_PCT>=90 %}var(--g){% elif r.COMP_PCT>=50 %}var(--p){% else %}var(--a){% endif %};transition:width .8s ease"></div>
+              </div>
+              <div class="pbar-lbl" style="color:{% if r.COMP_PCT>=90 %}var(--g){% elif r.COMP_PCT>=50 %}var(--p){% else %}var(--a){% endif %};font-weight:800">{{ r.COMP_PCT }}%</div>
+            </div>
+          </td>
+          <td class="tr tn">{{ "{:,.1f}".format(r.AVG_GSM) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif view_mode == 'cards' %}
+<!-- CARDS VIEW -->
+<div class="ic-grid">
+  {% for r in rows %}
+  <div class="ic" style="animation-delay:{{ (loop.index0 * 0.04)|round(2) }}s;cursor:pointer" onclick="openItemModal('{{ r.ITEM_CODE }}','{{ r.ITEM_NAME[:40] }}')">
+    <div class="ic-top {% if r.COMP_PCT == 100 %}dis{% elif r.COMP_PCT > 0 %}fg{% else %}pnd{% endif %}">
+      <div style="flex:1;min-width:0">
+        <div class="ic-code">{{ r.ITEM_CODE }}</div>
+        <div class="ic-name">{{ r.ITEM_NAME[:48] }}</div>
+      </div>
+      <div class="ic-tags">
+        <span style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:3px 9px;font-size:11px;font-weight:800;color:#fff">{{ r.GRP_CODE }}</span>
+        {% if r.COMP_PCT == 100 %}
+        <span style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:2px 9px;font-size:10px;font-weight:700;color:#fff"><i class="fas fa-check me-1" style="font-size:8px"></i>Done</span>
+        {% elif r.COMP_PCT > 0 %}
+        <span style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:2px 9px;font-size:10px;font-weight:700;color:#fff"><i class="fas fa-spinner me-1" style="font-size:8px"></i>Partial</span>
+        {% else %}
+        <span style="background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:2px 9px;font-size:10px;font-weight:700;color:#fff"><i class="fas fa-clock me-1" style="font-size:8px"></i>Pending</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="ic-body">
+      <div class="ic-s">
+        <div class="ic-sl">FG Complete</div>
+        <div class="ic-sv" style="color:#047857">{{ "{:,.0f}".format(r.FG_COMP_WT) }}</div>
+        <div class="ic-ss"><i class="fas fa-scroll me-1" style="color:#94a3b8;font-size:10px"></i>{{ "{:,}".format(r.FG_COMP_ROLLS|int) }} rolls · KG</div>
+      </div>
+      <div class="ic-s">
+        <div class="ic-sl">FG Pending</div>
+        <div class="ic-sv" style="color:#b45309">{{ "{:,.0f}".format(r.FG_PEND_WT) }}</div>
+        <div class="ic-ss"><i class="fas fa-scroll me-1" style="color:#94a3b8;font-size:10px"></i>{{ "{:,}".format(r.FG_PEND_ROLLS|int) }} rolls · KG</div>
+      </div>
+      <div class="ic-s">
+        <div class="ic-sl">Total Weight</div>
+        <div class="ic-sv" style="color:#0f172a">{{ "{:,.0f}".format(r.TOTAL_WT) }}</div>
+        <div class="ic-ss"><i class="fas fa-scroll me-1" style="color:#94a3b8;font-size:10px"></i>{{ "{:,}".format(r.TOTAL_ROLLS|int) }} rolls total</div>
+      </div>
+      <div class="ic-s">
+        <div class="ic-sl">GSM Range</div>
+        <div class="ic-sv" style="color:#0f172a;font-size:15px">{{ r.GSM_RANGE or '—' }}</div>
+        <div class="ic-ss"><i class="fas fa-chart-simple me-1" style="color:#94a3b8;font-size:10px"></i>Avg {{ "{:,.0f}".format(r.AVG_GSM) }} GSM</div>
+      </div>
+    </div>
+    <div class="ic-foot">
+      <div class="ic-foot-row">
+        <span class="ic-foot-lbl"><i class="fas fa-boxes-stacked me-1" style="color:#94a3b8"></i>Transfer Completion</span>
+        <span class="ic-foot-pct" style="color:{% if r.COMP_PCT>=90 %}#047857{% elif r.COMP_PCT>0 %}#1d4ed8{% else %}#b45309{% endif %}">{{ r.COMP_PCT }}%</span>
+      </div>
+      <div class="pbar" style="height:8px;border-radius:6px;background:#e2e8f0">
+        <div class="pbar-fill" data-w="{{ r.COMP_PCT }}" style="width:0%;height:100%;border-radius:6px;background:{% if r.COMP_PCT>=90 %}#059669{% elif r.COMP_PCT>0 %}#2563eb{% else %}#d97706{% endif %};transition:width .9s ease"></div>
+      </div>
+      <div style="margin-top:10px;display:flex;justify-content:flex-end">
+        <span style="font-size:11.5px;font-weight:700;color:#2563eb"><i class="fas fa-magnifying-glass-chart me-1"></i>View Full Analysis →</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<!-- CHARTS VIEW -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+  <div class="cc d1">
+    <div class="cc-hdr"><span><i class="fas fa-chart-bar me-2" style="color:var(--g)"></i>Top 15 Items — Complete vs Pending (KG)</span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:320px"><canvas id="fgBar"></canvas></div></div>
+  </div>
+  <div class="cc d2">
+    <div class="cc-hdr"><span><i class="fas fa-chart-pie me-2" style="color:var(--p)"></i>Group Distribution — FG Complete Weight</span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:320px"><canvas id="fgPie"></canvas></div></div>
+  </div>
+  <div class="cc d3">
+    <div class="cc-hdr"><span><i class="fas fa-chart-bar me-2" style="color:var(--c)"></i>Top Customers by FG Weight (KG)</span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:280px"><canvas id="custBar"></canvas></div></div>
+  </div>
+  <div class="cc d4">
+    <div class="cc-hdr"><span><i class="fas fa-chart-bar me-2" style="color:var(--v)"></i>Machine / Process Breakdown (KG)</span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:280px"><canvas id="machBar"></canvas></div></div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CD = {{ chart_data|safe }};
+
+{% if view_mode == 'table' %}
+const fgTable = $('#fgTbl').DataTable({
+  pageLength: 25,
+  order: [[5,'desc']],
+  columnDefs: [{orderable:false, targets:[0,11]}],
+  language: {searchPlaceholder:'Search all…', search:''},
+  orderCellsTop: true,
+  initComplete: function() {
+    const api = this.api();
+    const dropCols = {1:'Item Code', 2:'Item Name', 3:'Group', 4:'GSM Range'};
+    api.columns().every(function(i) {
+      if (!dropCols[i]) return;
+      const col = this;
+      const sel = $(`<select class="col-filter-sel"><option value="">All ${dropCols[i]}</option></select>`);
+      col.data().unique().sort().each(function(d) {
+        const clean = $('<div>').html(d).text().trim();
+        if (clean) sel.append(`<option value="${clean}">${clean}</option>`);
+      });
+      $(`#fgFilterRow td[data-col="${i}"]`).html(sel);
+      sel.on('change', function() { col.search(this.value, false, false).draw(); });
+    });
+  }
+});
+$('#fgTbl').on('change', '.col-filter-sel', function() {
+  $(this).toggleClass('active-filter', !!this.value);
+});
+setTimeout(()=>{document.querySelectorAll('.pbar-fill[data-w]').forEach(el=>{el.style.width=(parseFloat(el.dataset.w)||0)+'%'})},300);
+{% endif %}
+
+{% if view_mode == 'charts' %}
+new Chart(document.getElementById('fgBar'),{
+  type:'bar',
+  data:{labels:CD.bar_labels,datasets:[
+    {label:'FG Complete (KG)',data:CD.bar_comp,backgroundColor:'#05966980',borderColor:'#059669',borderWidth:1.5,borderRadius:4},
+    {label:'FG Pending (KG)',data:CD.bar_pend,backgroundColor:'#d9770680',borderColor:'#d97706',borderWidth:1.5,borderRadius:4}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:35}},y:{grid:{color:'#f1f5f9'}}}}
+});
+
+new Chart(document.getElementById('fgPie'),{
+  type:'doughnut',
+  data:{labels:CD.pie_labels,datasets:[{data:CD.pie_comp,backgroundColor:window.PAL,borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:12}}}}
+});
+
+new Chart(document.getElementById('custBar'),{
+  type:'bar',
+  data:{labels:CD.cust_labels,datasets:[{label:'Net Wt (KG)',data:CD.cust_data,backgroundColor:'#0891b280',borderColor:'#0891b2',borderWidth:1.5,borderRadius:5,borderSkipped:false}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f1f5f9'},ticks:{font:{size:10}}},y:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+new Chart(document.getElementById('machBar'),{
+  type:'bar',
+  data:{labels:CD.mach_labels,datasets:[{label:'Net Wt (KG)',data:CD.mach_data,backgroundColor:'#7c3aed80',borderColor:'#7c3aed',borderWidth:1.5,borderRadius:5,borderSkipped:false}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f1f5f9'},ticks:{font:{size:10}}},y:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+{% endif %}
+
+{% if view_mode == 'cards' %}
+setTimeout(()=>{document.querySelectorAll('.pbar-fill[data-w]').forEach(el=>{el.style.width=(parseFloat(el.dataset.w)||0)+'%'})},100);
+{% endif %}
+</script>
+{% endblock %}

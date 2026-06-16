@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}Item Analysis{% endblock %}
+{% block content %}
+
+<!-- Page Header -->
+<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px">
+  <div>
+    <h4 style="font-size:22px;font-weight:800;color:#0f172a;margin:0 0 4px;display:flex;align-items:center;gap:10px">
+      <span style="width:42px;height:42px;background:linear-gradient(135deg,#d97706,#f59e0b);border-radius:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(217,119,6,.3)">
+        <i class="fas fa-magnifying-glass-chart" style="color:#fff;font-size:18px"></i>
+      </span>
+      Item-wise Deep Analysis
+    </h4>
+    <p style="font-size:13px;color:#64748b;margin:0;padding-left:52px">Full production lifecycle · MG Produced → Pending → Dispatched → FG Complete → FG Pending</p>
+  </div>
+</div>
+
+<!-- Selector Bar -->
+<div style="background:#fff;border:2px solid #e2e8f0;border-radius:14px;padding:18px 22px;margin-bottom:24px;box-shadow:0 2px 12px rgba(0,0,0,.05)">
+  <form method="GET" style="display:flex;align-items:flex-end;flex-wrap:wrap;gap:14px">
+    <div style="flex:1;min-width:280px">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#64748b;margin-bottom:6px"><i class="fas fa-box me-1"></i>Select Item</div>
+      <select name="item" id="itemSel" style="width:100%;padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13.5px;font-weight:600;color:#0f172a;background:#f8fafc;outline:none;cursor:pointer;transition:all .15s">
+        <option value="">— Choose an item to analyse —</option>
+        {% for it in all_items %}
+        <option value="{{ it.ITEM_CODE }}" {% if it.ITEM_CODE==selected %}selected{% endif %}>
+          {{ it.ITEM_CODE }} · {{ it.ITEM_NAME[:55] }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#64748b;margin-bottom:6px"><i class="fas fa-calendar me-1"></i>Date From</div>
+      <input type="text" name="date_from" class="f-in fp" value="{{ date_from }}" placeholder="YYYY-MM-DD" style="width:140px"/>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#64748b;margin-bottom:6px"><i class="fas fa-calendar me-1"></i>Date To</div>
+      <input type="text" name="date_to" class="f-in fp" value="{{ date_to }}" placeholder="YYYY-MM-DD" style="width:140px"/>
+    </div>
+    <button type="submit" class="btn btn-p" style="height:42px;padding:0 22px;font-size:13.5px"><i class="fas fa-magnifying-glass"></i>Analyse</button>
+    <a href="{{ url_for('item_analysis') }}" class="btn btn-ghost" style="height:42px;padding:0 18px"><i class="fas fa-xmark"></i>Clear</a>
+  </form>
+</div>
+
+{% if detail %}
+
+<!-- Hero Banner -->
+<div style="background:#fff;border:2px solid #e2e8f0;border-radius:18px;padding:28px 32px;margin-bottom:20px;position:relative;overflow:hidden;box-shadow:0 4px 20px rgba(37,99,235,.08)">
+  <!-- Blue left accent stripe -->
+  <div style="position:absolute;top:0;left:0;width:6px;height:100%;background:linear-gradient(180deg,#2563eb,#38bdf8);border-radius:18px 0 0 18px"></div>
+  <!-- Subtle blue glow bg -->
+  <div style="position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.06),transparent 70%);pointer-events:none"></div>
+
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:20px;position:relative;padding-left:14px">
+    <div>
+      <div style="display:inline-flex;align-items:center;gap:8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:5px 12px;margin-bottom:14px">
+        <i class="fas fa-barcode" style="color:#2563eb;font-size:11px"></i>
+        <span style="font-family:monospace;font-size:12px;color:#1d4ed8;font-weight:700;letter-spacing:.5px">{{ detail.item_code }}</span>
+      </div>
+      <div style="font-size:26px;font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:14px;max-width:500px">{{ detail.item_name }}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {% if detail.grp %}
+        <span style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:#1d4ed8">
+          <i class="fas fa-layer-group" style="font-size:10px"></i>{{ detail.grp }}
+        </span>
+        {% endif %}
+        {% if detail.gsm_range %}
+        <span style="display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:#475569">
+          <i class="fas fa-ruler-horizontal" style="font-size:10px"></i>GSM {{ detail.gsm_range }}
+        </span>
+        {% endif %}
+        {% if detail.avg_gsm %}
+        <span style="background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:#475569">Avg {{ detail.avg_gsm }} GSM</span>
+        {% endif %}
+        {% if detail.grade %}
+        <span style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:#15803d">Grade {{ detail.grade }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <!-- FG Complete hero stat -->
+    <div style="background:linear-gradient(135deg,#6d28d9,#7c3aed);border-radius:14px;padding:20px 28px;text-align:right;box-shadow:0 4px 16px rgba(109,40,217,.3)">
+      <div style="font-size:10.5px;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;font-weight:700">FG Complete Weight</div>
+      <div style="font-size:38px;font-weight:900;color:#fff;line-height:1;letter-spacing:-1px">
+        {{ "{:,.0f}".format(detail.fg_comp_wt) }}
+        <span style="font-size:16px;font-weight:500;color:rgba(255,255,255,.6)">KG</span>
+      </div>
+      <div style="font-size:12px;color:rgba(255,255,255,.7);margin-top:6px;font-weight:600">{{ "{:,}".format(detail.fg_comp_rolls) }} rolls in FG store</div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 Flow Cards — Premium Design -->
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px">
+
+  {% set cards = [
+    ('MG Total Produced','fa-industry','linear-gradient(135deg,#1d4ed8,#2563eb)','#1d4ed8','#dbeafe','#bfdbfe','#1e3a8a',detail.mg_total_wt,detail.mg_total_rolls,'fadeUp .45s ease both'),
+    ('MG Pending','fa-hourglass-half','linear-gradient(135deg,#b45309,#d97706)','#b45309','#fef3c7','#fcd34d','#92400e',detail.mg_pending_wt,detail.mg_pending_rolls,'fadeUp .45s .08s ease both'),
+    ('MG Dispatched','fa-truck-fast','linear-gradient(135deg,#047857,#059669)','#047857','#d1fae5','#86efac','#064e3b',detail.mg_dispatch_wt,detail.mg_dispatch_rolls,'fadeUp .45s .16s ease both'),
+    ('FG Complete','fa-circle-check','linear-gradient(135deg,#6d28d9,#7c3aed)','#6d28d9','#ede9fe','#c4b5fd','#4c1d95',detail.fg_comp_wt,detail.fg_comp_rolls,'fadeUp .45s .24s ease both'),
+    ('FG Pending','fa-clock','linear-gradient(135deg,#b91c1c,#dc2626)','#b91c1c','#fee2e2','#fca5a5','#7f1d1d',detail.fg_pend_wt,detail.fg_pend_rolls,'fadeUp .45s .32s ease both')
+  ] %}
+
+  {% for label,icon,hdr_bg,val_col,body_bg,border_col,dark_col,wt,rolls,anim in cards %}
+  <div style="background:#fff;border:2px solid {{ border_col }};border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.08);animation:{{ anim }};transition:transform .2s,box-shadow .2s" onmouseover="this.style.transform='translateY(-5px)';this.style.boxShadow='0 12px 32px rgba(0,0,0,.15)'" onmouseout="this.style.transform='none';this.style.boxShadow='0 4px 16px rgba(0,0,0,.08)'">
+    <!-- Colored Header -->
+    <div style="background:{{ hdr_bg }};padding:14px 16px;display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;background:rgba(255,255,255,.2);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <i class="fas {{ icon }}" style="color:#fff;font-size:16px"></i>
+      </div>
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#fff;line-height:1.2">{{ label }}</div>
+    </div>
+    <!-- Body -->
+    <div style="padding:16px;background:{{ body_bg }}">
+      <div style="font-size:28px;font-weight:900;color:{{ val_col }};line-height:1;letter-spacing:-1px">
+        {{ "{:,.0f}".format(wt) }}
+      </div>
+      <div style="font-size:12px;font-weight:700;color:{{ dark_col }};margin-top:4px">KG Net Weight</div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1.5px solid {{ border_col }};display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:11.5px;font-weight:700;color:#374151"><i class="fas fa-scroll me-1" style="color:#94a3b8"></i>Rolls</span>
+        <span style="font-size:14px;font-weight:900;color:{{ val_col }}">{{ "{:,}".format(rolls) }}</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+
+<!-- Pipeline -->
+{% set tw = detail.mg_total_wt if detail.mg_total_wt > 0 else 1 %}
+{% set pend_pct = (detail.mg_pending_wt / tw * 100)|round(1) %}
+{% set disp_pct = (detail.mg_dispatch_wt / tw * 100)|round(1) %}
+{% set rem_pct  = [0, 100 - pend_pct - disp_pct]|max|round(1) %}
+
+<div style="background:#fff;border:2px solid #e2e8f0;border-radius:14px;padding:22px 26px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+  <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:16px;display:flex;align-items:center;gap:8px">
+    <i class="fas fa-stream" style="color:#2563eb"></i>Production Flow Pipeline
+    <span style="font-size:11px;font-weight:500;color:#64748b">— % of Total MG Weight</span>
+  </div>
+  <div style="display:flex;height:38px;border-radius:10px;overflow:hidden;gap:3px;margin-bottom:12px">
+    {% if disp_pct > 0 %}
+    <div style="width:{{ disp_pct }}%;background:linear-gradient(90deg,#059669,#34d399);display:flex;align-items:center;justify-content:center;transition:width .8s ease">
+      <span style="font-size:12px;font-weight:800;color:#fff;white-space:nowrap;padding:0 12px">✓ Dispatched {{ disp_pct }}%</span>
+    </div>
+    {% endif %}
+    {% if rem_pct > 0 %}
+    <div style="width:{{ rem_pct }}%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;transition:width .8s ease">
+      <span style="font-size:11px;font-weight:700;color:#64748b;white-space:nowrap;padding:0 10px">In Process {{ rem_pct }}%</span>
+    </div>
+    {% endif %}
+    {% if pend_pct > 0 %}
+    <div style="width:{{ pend_pct }}%;background:linear-gradient(90deg,#f59e0b,#fbbf24);display:flex;align-items:center;justify-content:center;transition:width .8s ease">
+      <span style="font-size:12px;font-weight:800;color:#fff;white-space:nowrap;padding:0 12px">⏳ Pending {{ pend_pct }}%</span>
+    </div>
+    {% endif %}
+  </div>
+  <div style="display:flex;gap:20px;flex-wrap:wrap">
+    <span style="font-size:12px;color:#475569;display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:linear-gradient(90deg,#059669,#34d399);display:inline-block"></span>Dispatched ({{ disp_pct }}%)</span>
+    <span style="font-size:12px;color:#475569;display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:#e2e8f0;display:inline-block"></span>In Process / Laminator ({{ rem_pct }}%)</span>
+    <span style="font-size:12px;color:#475569;display:flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;background:linear-gradient(90deg,#f59e0b,#fbbf24);display:inline-block"></span>Pending in Calender ({{ pend_pct }}%)</span>
+  </div>
+</div>
+
+<!-- Rate KPIs -->
+<div class="stat-grid s4" style="margin-bottom:20px">
+  <div class="sc sc-blue d1">
+    <div class="sc-lbl">Dispatch Rate (MG)</div>
+    <div class="sc-val" style="font-size:24px" data-count="{{ detail.dispatch_pct }}">{{ detail.dispatch_pct }}%</div>
+    <div class="sc-sub">of MG weight dispatched to laminator</div>
+  </div>
+  <div class="sc sc-green d2">
+    <div class="sc-lbl">FG Transfer Rate</div>
+    <div class="sc-val" style="font-size:24px" data-count="{{ detail.fg_pct }}">{{ detail.fg_pct }}%</div>
+    <div class="sc-sub">of MG weight reached FG store</div>
+  </div>
+  <div class="sc sc-amber d3">
+    <div class="sc-lbl">Still Pending</div>
+    <div class="sc-val" style="font-size:24px" data-count="{{ detail.pending_pct }}">{{ detail.pending_pct }}%</div>
+    <div class="sc-sub">of MG weight in calender</div>
+  </div>
+  <div class="sc sc-purple d4">
+    <div class="sc-lbl">Avg GSM</div>
+    <div class="sc-val" style="font-size:24px" data-count="{{ detail.avg_gsm }}">{{ detail.avg_gsm }}</div>
+    <div class="sc-sub">{{ detail.gsm_range }} range · Grade {{ detail.grade or '—' }}</div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+  <div class="cc d1">
+    <div class="cc-hdr"><span><i class="fas fa-chart-line me-2" style="color:#2563eb"></i>Daily MG Production <span class="sub">(Net Wt KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="mgDailyChart"></canvas></div></div>
+  </div>
+  <div class="cc d2">
+    <div class="cc-hdr"><span><i class="fas fa-chart-line me-2" style="color:#059669"></i>Daily FG Transfer <span class="sub">(Net Wt KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="fgDailyChart"></canvas></div></div>
+  </div>
+  <div class="cc d3">
+    <div class="cc-hdr"><span><i class="fas fa-chart-pie me-2" style="color:#d97706"></i>Grade Distribution <span class="sub">(by Net Wt KG)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="gradeChart"></canvas></div></div>
+  </div>
+  <div class="cc d4">
+    <div class="cc-hdr"><span><i class="fas fa-chart-pie me-2" style="color:#7c3aed"></i>Stage Summary <span class="sub">(KG by stage)</span></span></div>
+    <div class="cc-body"><div class="ch-wrap" style="height:240px"><canvas id="stageChart"></canvas></div></div>
+  </div>
+</div>
+
+{% else %}
+<!-- Empty State -->
+<div style="text-align:center;padding:80px 20px;background:#fff;border:2px dashed #e2e8f0;border-radius:18px">
+  <div style="width:80px;height:80px;background:linear-gradient(135deg,#fef3c7,#fde68a);border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:36px">
+    <i class="fas fa-magnifying-glass-chart" style="color:#d97706"></i>
+  </div>
+  <h5 style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:8px">Select an item to view its complete analysis</h5>
+  <p style="font-size:13.5px;color:#64748b;margin:0">Choose from <strong>{{ all_items|length }}</strong> available items across MG and FG production data</p>
+  <div style="margin-top:24px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap">
+    <span style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:600;color:#1d4ed8"><i class="fas fa-industry me-2"></i>MG Calender Data</span>
+    <span style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:600;color:#047857"><i class="fas fa-boxes-stacked me-2"></i>FG Warehouse Data</span>
+    <span style="background:#fdf4ff;border:1px solid #e9d5ff;border-radius:8px;padding:8px 16px;font-size:12.5px;font-weight:600;color:#7e22ce"><i class="fas fa-chart-line me-2"></i>Daily Trend Charts</span>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CD = {{ chart_data|safe }};
+
+document.getElementById('itemSel')?.addEventListener('change', function() {
+  if (this.value) this.closest('form').submit();
+});
+
+{% if detail %}
+function lineChart(id, labels, data, color, label) {
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels, datasets: [{ label, data,
+      borderColor: color, backgroundColor: color+'18',
+      borderWidth: 2.5, fill: true, tension: 0.4,
+      pointRadius: 3, pointHoverRadius: 7,
+      pointBackgroundColor: color, pointBorderColor:'#fff', pointBorderWidth:2 }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ grid:{display:false}, ticks:{font:{size:10},maxTicksLimit:12} },
+        y:{ grid:{color:'#f1f5f9'}, ticks:{font:{size:11}} }
+      },
+      animation:{duration:1000,easing:'easeOutQuart'}
+    }
+  });
+}
+
+lineChart('mgDailyChart', CD.mg_daily_labels, CD.mg_daily_data, '#2563eb', 'MG Net Wt (KG)');
+lineChart('fgDailyChart', CD.fg_daily_labels, CD.fg_daily_data, '#059669', 'FG Net Wt (KG)');
+
+new Chart(document.getElementById('gradeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: CD.grade_labels.length ? CD.grade_labels : ['No Grade Data'],
+    datasets: [{ data: CD.grade_data.length ? CD.grade_data : [1],
+      backgroundColor: window.PAL, borderWidth: 2, borderColor:'#fff' }]
+  },
+  options:{ responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'right', labels:{font:{size:12},boxWidth:14}} },
+    animation:{duration:900} }
+});
+
+new Chart(document.getElementById('stageChart'), {
+  type: 'doughnut',
+  data: {
+    labels: CD.summary_labels,
+    datasets:[{ data:CD.summary_data,
+      backgroundColor:['#2563eb','#f59e0b','#059669','#7c3aed','#dc2626'],
+      borderWidth:2, borderColor:'#fff' }]
+  },
+  options:{ responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{position:'right', labels:{font:{size:12},boxWidth:14}} },
+    animation:{duration:900} }
+});
+{% endif %}
+</script>
+{% endblock %}
